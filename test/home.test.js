@@ -17,6 +17,7 @@ const {
   homeConfigPath,
   homeDataPath,
   initHome,
+  loadRequiredRoiConfig,
   loadRoiConfig,
   roiDefaults,
 } = require('../src/lib/home.js');
@@ -114,6 +115,78 @@ test('invalid JSON in the user file names the path', () => {
     assert.ok(err.message.includes(file), `error should name ${file}: ${err.message}`);
     return true;
   });
+});
+
+test('config precedence is explicit option, AGENTQ_ROI_CONFIG, then the home setup', () => {
+  const root = tmpdir();
+  const home = path.join(root, 'home');
+  const write = (name, value) => {
+    const file = path.join(root, name);
+    fs.writeFileSync(file, JSON.stringify(value));
+    return file;
+  };
+  writeHomeConfig(home, { providerPathMap: { vendor: 'home' }, costBlend: { cache: 0.9 } });
+  const envFile = write('env.json', { providerPathMap: { vendor: 'env' } });
+  const optionFile = write('option.json', { providerPathMap: { vendor: 'option' } });
+  const env = { AGENTQ_HOME: home, AGENTQ_ROI_CONFIG: envFile };
+
+  // The environment selects the effective config, replacing the home setup
+  // (and, like AgentQ's loadConfig rule, without merging method defaults).
+  const fromEnv = loadRoiConfig({ home, env });
+  assert.equal(fromEnv.providerPathMap.vendor, 'env');
+  assert.equal(fromEnv.costBlend, undefined);
+
+  // An explicit option wins over the environment.
+  assert.equal(
+    loadRoiConfig({ home, env, configPath: optionFile }).providerPathMap.vendor,
+    'option',
+  );
+
+  // Without the environment (or a blank one) the home setup merges over the
+  // method defaults again.
+  for (const noEnv of [{ AGENTQ_HOME: home }, { AGENTQ_HOME: home, AGENTQ_ROI_CONFIG: '   ' }]) {
+    const config = loadRoiConfig({ home, env: noEnv });
+    assert.equal(config.providerPathMap.vendor, 'home');
+    assert.equal(config.costBlend.cache, 0.9);
+    assert.equal(config.costBlend.input, 0.0781);
+  }
+});
+
+test('a missing override config is an error and is never silently replaced by home', () => {
+  const root = tmpdir();
+  const home = path.join(root, 'home');
+  writeHomeConfig(home, { providerPathMap: { vendor: 'home' } });
+  const missingEnv = path.join(root, 'missing-env.json');
+  const missingOption = path.join(root, 'missing-option.json');
+
+  assert.throws(
+    () => loadRoiConfig({ home, env: { AGENTQ_ROI_CONFIG: missingEnv } }),
+    (err) => {
+      assert.match(err.message, /no setup at /);
+      assert.ok(err.message.includes(missingEnv));
+      assert.match(err.message, /AGENTQ_ROI_CONFIG names a missing file/);
+      return true;
+    },
+  );
+  assert.throws(
+    () => loadRoiConfig({ home, configPath: missingOption, env: { AGENTQ_ROI_CONFIG: missingEnv } }),
+    /--config names a missing file/,
+  );
+  assert.throws(
+    () => loadRequiredRoiConfig({ home, env: { AGENTQ_ROI_CONFIG: missingEnv } }),
+    /AGENTQ_ROI_CONFIG names a missing file/,
+  );
+});
+
+test('loadRequiredRoiConfig accepts an env-named setup even when the home has none', () => {
+  const root = tmpdir();
+  const envFile = path.join(root, 'env.json');
+  const setup = { paths: [{ id: 'envpath', name: 'Env', type: 'Wallet', fee: 5 }] };
+  fs.writeFileSync(envFile, JSON.stringify(setup));
+  assert.deepEqual(
+    loadRequiredRoiConfig({ home: path.join(root, 'empty-home'), env: { AGENTQ_ROI_CONFIG: envFile } }),
+    setup,
+  );
 });
 
 test('initHome creates the layout and seeds the examples once', () => {

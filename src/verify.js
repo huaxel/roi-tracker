@@ -50,14 +50,14 @@ const homeFlag = flagValue('--home');
 const home = homeFlag ? path.resolve(homeFlag) : null;
 const homeFile = (name) => (home ? path.join(home, 'data', name) : homeDataPath(name));
 
-const configPath = flagValue('--config') || process.env.AGENTQ_ROI_CONFIG || null;
 const registryPath = flagValue('--registry') || process.env.AGENTQ_BENCHMARK_INPUTS || homeFile('benchmark-inputs.json');
 const valuesPath = flagValue('--values') || process.env.AGENTQ_VALUES_INPUTS || homeFile('values-inputs.json');
 const goldenPath = flagValue('--golden') || process.env.AGENTQ_GOLDEN || homeFile('golden.json');
 
-const config = configPath
-  ? readJson(configPath)
-  : loadRequiredRoiConfig(home ? { home } : undefined);
+const config = loadRequiredRoiConfig({
+  configPath: flagValue('--config'),
+  ...(home ? { home } : {}),
+});
 
 // Path coverage is a setup invariant, not a scoring one, so it is checked here
 // where the gate runs: a runnable whose path does not declare its model would
