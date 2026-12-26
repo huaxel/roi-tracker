@@ -1,6 +1,6 @@
 {
   "name": "@juanbenjumea/roi-tracker",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Token counting and subscription ROI: usage collectors, pricing, quota, scoring, economics and the dashboard.",
   "license": "MIT",
   "private": true,

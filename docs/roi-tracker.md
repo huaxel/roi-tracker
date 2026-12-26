@@ -99,7 +99,7 @@ is a lower bound.
 | codexbar and provider APIs | quota windows | coverage varies by provider |
 | OpenRouter/OpenCode | list pricing | fetched live, cached locally |
 | `$AGENTQ_HOME/data/benchmark-inputs.json` | quality and price registry | private user-maintained input |
-| `$AGENTQ_HOME/config/roi.config.json` | paths, fees, model coverage, aliases | editable setup |
+| `$AGENTQ_HOME/config/roi.config.json` | paths, fees, model coverage, aliases | editable setup; `AGENTQ_ROI_CONFIG` (or an explicit `--config` where supported) selects an effective config file instead |
 | `config/defaults/roi.json` | score weights, thresholds, partition maps | tracked method |
 
 The pipeline avoids known overlaps:

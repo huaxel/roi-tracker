@@ -63,10 +63,11 @@ const { freeSnapshotPath, readSnapshot } = require('./aa.js');
 const defaultRegistryPath = () => homeDataPath('benchmark-inputs.json');
 const defaultRunnablesPath = () => homeConfigPath('runnables.json');
 /**
- * The effective config: an explicit file, otherwise the method defaults merged
- * with the user's setup (costBlend and partitionMap are method keys).
+ * The effective config: an explicit file, then AGENTQ_ROI_CONFIG, otherwise
+ * the method defaults merged with the user's setup (costBlend and partitionMap
+ * are method keys).
  */
-const readConfig = (configPath) => (configPath ? readJson(configPath) : loadRoiConfig());
+const readConfig = (configPath) => loadRoiConfig({ configPath });
 
 /**
  * Registry field order, exactly as scripts/export-from-xlsx.py writes it.

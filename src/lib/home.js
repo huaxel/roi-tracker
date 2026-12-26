@@ -131,40 +131,73 @@ function roiDefaults() {
 }
 
 /**
+ * Resolve which config file supplies the setup. Precedence: an explicit
+ * `configPath` option, then `AGENTQ_ROI_CONFIG`, then the home setup. An
+ * explicit or env-named file replaces the home setup and is read as the
+ * effective config, matching AgentQ's `loadConfig` rule; only the home setup
+ * is merged over the tracked method defaults.
+ *
+ * @param {{ configPath?: string|null, home?: string,
+ *   env?: Record<string, string|undefined> }} [opts]
+ * @returns {{ path: string, source: string }}
+ */
+function selectRoiConfig({ configPath = null, home = agentqHome(), env = process.env } = {}) {
+  const explicit = nonEmpty(configPath);
+  if (explicit) return { path: path.resolve(explicit), source: '--config' };
+  const fromEnv = nonEmpty(env.AGENTQ_ROI_CONFIG);
+  if (fromEnv) return { path: path.resolve(fromEnv), source: 'AGENTQ_ROI_CONFIG' };
+  return { path: path.join(home, 'config', 'roi.config.json'), source: 'home' };
+}
+
+/**
  * The effective ROI config: `config/defaults/roi.json` (the method) merged with
- * `<home>/config/roi.config.json` (your setup).
+ * `<home>/config/roi.config.json` (your setup), unless an explicit or
+ * env-named config file replaces it.
  *
- * A missing user file is not an error — it returns the defaults alone, and the
- * caller's validator explains which setup keys are still missing. Invalid JSON
- * is an error that names the file.
+ * A missing home setup is not an error — it returns the defaults alone, and the
+ * caller's validator explains which setup keys are still missing. An explicit
+ * or env-named file that does not exist is an error: silently falling back to
+ * the home would run with a different setup than the caller asked for. Invalid
+ * JSON is an error that names the file.
  *
- * @param {{ home?: string }} [opts]
+ * @param {{ configPath?: string|null, home?: string,
+ *   env?: Record<string, string|undefined> }} [opts]
  * @returns {Record<string, any>}
  */
-function loadRoiConfig({ home = agentqHome() } = {}) {
+function loadRoiConfig(opts = {}) {
+  const selected = selectRoiConfig(opts);
+  if (selected.source !== 'home') {
+    if (!fs.existsSync(selected.path)) {
+      throw new Error(`no setup at ${selected.path} — ${selected.source} names a missing file`);
+    }
+    return readJson(selected.path);
+  }
   const defaults = roiDefaults();
-  const userPath = path.join(home, 'config', 'roi.config.json');
-  if (!fs.existsSync(userPath)) return defaults;
-  return deepMerge(defaults, readJson(userPath));
+  if (!fs.existsSync(selected.path)) return defaults;
+  return deepMerge(defaults, readJson(selected.path));
 }
 
 /**
  * The user's setup, or a one-line error naming the missing file.
  *
- * `loadRoiConfig` deliberately tolerates a missing user file (the method
+ * `loadRoiConfig` deliberately tolerates a missing home setup (the method
  * defaults alone are a valid config object), but a command that needs a real
  * setup should say so instead of surfacing the validator's list of missing
  * keys. The message names the exact path and the two ways to create it.
  *
- * @param {{ home?: string }} [opts]
+ * @param {{ configPath?: string|null, home?: string,
+ *   env?: Record<string, string|undefined> }} [opts]
  * @returns {Record<string, any>}
  */
-function loadRequiredRoiConfig({ home = agentqHome() } = {}) {
-  const userPath = path.join(home, 'config', 'roi.config.json');
-  if (!fs.existsSync(userPath)) {
-    throw new Error(`no setup at ${userPath} — run 'agentq home init' or set AGENTQ_HOME`);
+function loadRequiredRoiConfig(opts = {}) {
+  const selected = selectRoiConfig(opts);
+  if (!fs.existsSync(selected.path)) {
+    if (selected.source === 'home') {
+      throw new Error(`no setup at ${selected.path} — run 'agentq home init' or set AGENTQ_HOME`);
+    }
+    throw new Error(`no setup at ${selected.path} — ${selected.source} names a missing file`);
   }
-  return loadRoiConfig({ home });
+  return loadRoiConfig(opts);
 }
 
 /** Files `agentq home init` seeds, in a stable order. */
@@ -229,4 +262,5 @@ module.exports = {
   loadRequiredRoiConfig,
   loadRoiConfig,
   roiDefaults,
+  selectRoiConfig,
 };
