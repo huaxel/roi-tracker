@@ -1,0 +1,90 @@
+{
+  "name": "@juanbenjumea/roi-tracker",
+  "version": "0.1.0",
+  "description": "Token counting and subscription ROI: usage collectors, pricing, quota, scoring, economics and the dashboard.",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "bin": {
+    "roi-refresh": "src/refresh.js",
+    "roi-tracker": "src/tracker.js"
+  },
+  "exports": {
+    "./lib/aa-pricing.js": "./src/lib/aa-pricing.js",
+    "./lib/alerts.js": "./src/lib/alerts.js",
+    "./lib/home.js": "./src/lib/home.js",
+    "./lib/load.js": "./src/lib/load.js",
+    "./lib/model-key.js": "./src/lib/model-key.js",
+    "./lib/path-attribution.js": "./src/lib/path-attribution.js",
+    "./lib/path-coverage.js": "./src/lib/path-coverage.js",
+    "./lib/path-prices.js": "./src/lib/path-prices.js",
+    "./lib/provider-usage.js": "./src/lib/provider-usage.js",
+    "./lib/subscriptions.js": "./src/lib/subscriptions.js",
+    "./collect/quota.js": "./src/collect/quota.js",
+    "./economics.js": "./src/economics.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "export": "uvx --with openpyxl python scripts/export-from-xlsx.py",
+    "refresh": "node src/refresh.js",
+    "refresh:fresh": "node src/refresh.js --fresh",
+    "refresh:quick": "node src/refresh.js --offline --max-age-min 60",
+    "refresh:sync": "node src/refresh.js --sync-git",
+    "collect-machine": "node src/collect/machine.js",
+    "collect-value-run": "node src/collect/value-run.js",
+    "collect-pricing": "node src/collect/pricing.js",
+    "collect-usage": "node src/collect/usage.js",
+    "collect-quota": "node --experimental-strip-types src/collect/quota.js",
+    "aa-sync": "node src/collect/aa.js",
+    "aa-propose": "node src/collect/aa-propose.js",
+    "collect": "npm run collect-machine --",
+    "collect:sync": "npm run collect-machine -- --tokscale --daily --sync-git",
+    "tracker": "node src/tracker.js",
+    "pipeline": "node src/pipeline.js",
+    "render": "node src/render-html.js",
+    "serve": "node src/serve.js",
+    "verify": "node src/verify.js",
+    "verify:fixtures": "node src/verify.js --home ${AGENTQ_FIXTURE_HOME:-testdata/home}",
+    "fixtures:golden": "node src/verify.js --home ${AGENTQ_FIXTURE_HOME:-testdata/home} --refresh",
+    "export-csv": "node src/export-csv.js",
+    "build:fixtures": "AGENTQ_HOME=${AGENTQ_FIXTURE_HOME:-testdata/home} node src/pipeline.js && AGENTQ_HOME=${AGENTQ_FIXTURE_HOME:-testdata/home} node src/render-html.js && AGENTQ_HOME=${AGENTQ_FIXTURE_HOME:-testdata/home} node src/export-csv.js",
+    "build": "npm run pipeline && npm run render && npm run export-csv",
+    "collect-tokscale": "node src/collect/tokscale.js",
+    "golden:refresh": "npm run verify -- --refresh",
+    "clean": "node scripts/clean-generated.js",
+    "docker-build": "docker build -t sub-roi-dashboard .",
+    "docker-up": "docker compose up --build -d",
+    "docker-down": "docker compose down",
+    "docker-restart": "docker compose down && docker compose up --build -d",
+    "docker-logs": "docker compose logs -f",
+    "test": "node --test test/ gscripts/",
+    "lint": "biome check . --no-errors-on-unmatched --files-ignore-unknown=true",
+    "typecheck": "tsc --noEmit && node scripts/check-js-syntax.js",
+    "check": "npm run lint && npm run typecheck && npm test && npm run verify:fixtures",
+    "ci": "npm run check && npm run build:fixtures",
+    "ci:isolated": "fixture_home=$(mktemp -d) && trap 'rm -rf \"$fixture_home\"' EXIT && cp -R testdata/home/. \"$fixture_home/\" && AGENTQ_HOME=\"$fixture_home\" AGENTQ_FIXTURE_HOME=\"$fixture_home\" npm run ci"
+  },
+  "dependencies": {
+    "@juanbenjumea/pi-provider-usage-fetcher": "^0.3.6",
+    "tokscale": "^4.13.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huaxel/roi-tracker.git"
+  },
+  "files": [
+    "src",
+    "bin",
+    "config",
+    "examples",
+    "testdata/home",
+    "docs"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "^2.2.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

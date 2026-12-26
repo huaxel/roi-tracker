@@ -1,0 +1,18 @@
+node_modules/
+.DS_Store
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+*.log
+.pi/
+
+# User data and generated outputs live in AGENTQ_HOME, never here.
+/data/
+docs/roi-dashboard.html
+tokscale-export-*.json
+
+# Optional spreadsheet editing bridge; benchmark JSON is the source of truth.
+ModelBenchmark_v4.xlsx
+xls/
