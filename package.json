@@ -59,7 +59,7 @@
     "docker-down": "docker compose down",
     "docker-restart": "docker compose down && docker compose up --build -d",
     "docker-logs": "docker compose logs -f",
-    "test": "node --test test/ gscripts/",
+    "test": "node --test \"test/**/*.test.js\" \"gscripts/**/*.test.js\"",
     "lint": "biome check . --no-errors-on-unmatched --files-ignore-unknown=true",
     "typecheck": "tsc --noEmit && node scripts/check-js-syntax.js",
     "check": "npm run lint && npm run typecheck && npm test && npm run verify:fixtures",
